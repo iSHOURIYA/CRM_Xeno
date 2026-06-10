@@ -1,0 +1,8 @@
+{
+  "name": "crm-xeno",
+  "private": true,
+  "workspaces": [
+    "packages/api",
+    "packages/channel-svc"
+  ]
+}

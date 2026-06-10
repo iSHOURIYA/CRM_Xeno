@@ -1,0 +1,219 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum BusinessEventType {
+  PRICE_HIKE
+  PRICE_DROP
+  NEW_PRODUCT
+  SEASONAL_SALE
+  OUT_OF_STOCK
+}
+
+enum CampaignChannel {
+  WHATSAPP
+  EMAIL
+  SMS
+}
+
+enum CampaignStatus {
+  DRAFT
+  SENT
+  COMPLETED
+}
+
+enum RecipientStatus {
+  SENT
+  DELIVERED
+  OPENED
+  CLICKED
+  FAILED
+}
+
+enum UploadStatus {
+  PENDING
+  PROCESSING
+  COMPLETED
+  FAILED
+}
+
+enum UploadFileType {
+  CUSTOMERS
+  ORDERS
+  EVENTS
+}
+
+model User {
+  id           String     @id @default(cuid())
+  email        String     @unique
+  passwordHash String
+  name         String
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  businesses Business[]
+}
+
+model Business {
+  id          String   @id @default(cuid())
+  userId      String
+  name        String
+  industry    String
+  location    String?
+  description String?
+  problem     String?
+  goal        String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  user     User     @relation(fields: [userId], references: [id])
+  products Product[]
+  customers Customer[]
+  orders Order[]
+  events BusinessEvent[]
+  segments Segment[]
+  campaigns Campaign[]
+  uploadJobs UploadJob[]
+
+  @@index([userId])
+}
+
+model Product {
+  id          String   @id @default(cuid())
+  businessId  String
+  name        String
+  category    String?
+  currentPrice Float
+
+  business Business @relation(fields: [businessId], references: [id])
+  orders   Order[]
+
+  @@index([businessId])
+}
+
+model Customer {
+  id           String   @id @default(cuid())
+  businessId   String
+  customerId   String
+  name         String?
+  email        String?
+  phone        String?
+  city         String?
+  signupDate   DateTime?
+  preferredChannel CampaignChannel?
+
+  totalOrders            Int      @default(0)
+  totalSpend             Float    @default(0)
+  favoriteProductId      String?
+  lastPurchaseDate       DateTime?
+  daysSinceLastPurchase  Int      @default(0)
+
+  business         Business            @relation(fields: [businessId], references: [id])
+  orders           Order[]
+  campaignEntries  CampaignRecipient[]
+
+  @@unique([businessId, customerId])
+  @@index([businessId])
+}
+
+model Order {
+  id          String   @id @default(cuid())
+  businessId  String
+  orderId     String
+  customerId  String
+  productId   String?
+  amount      Float
+  quantity    Int      @default(1)
+  orderDate   DateTime
+
+  business Business @relation(fields: [businessId], references: [id])
+  customer Customer @relation(fields: [customerId], references: [id])
+  product  Product? @relation(fields: [productId], references: [id])
+
+  @@unique([businessId, orderId])
+  @@index([businessId])
+  @@index([customerId])
+  @@index([productId])
+  @@index([orderDate])
+}
+
+model BusinessEvent {
+  id          String             @id @default(cuid())
+  businessId  String
+  type        BusinessEventType
+  description String?
+  eventDate   DateTime
+  metadata    Json?
+
+  business Business @relation(fields: [businessId], references: [id])
+
+  @@index([businessId])
+  @@index([eventDate])
+}
+
+model Segment {
+  id           String   @id @default(cuid())
+  businessId   String
+  name         String
+  description  String?
+  rulesJson    Json?
+  audienceSize Int      @default(0)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  business  Business   @relation(fields: [businessId], references: [id])
+  campaigns Campaign[]
+
+  @@index([businessId])
+}
+
+model Campaign {
+  id         String         @id @default(cuid())
+  businessId String
+  segmentId  String
+  channel    CampaignChannel
+  message    String
+  status     CampaignStatus @default(DRAFT)
+  createdAt  DateTime       @default(now())
+  launchedAt DateTime?
+  updatedAt  DateTime       @updatedAt
+
+  business    Business            @relation(fields: [businessId], references: [id])
+  segment     Segment             @relation(fields: [segmentId], references: [id])
+  recipients  CampaignRecipient[]
+
+  @@index([businessId])
+  @@index([segmentId])
+}
+
+model CampaignRecipient {
+  campaignId String
+  customerId String
+  status     RecipientStatus @default(SENT)
+  updatedAt  DateTime        @updatedAt
+
+  campaign Campaign @relation(fields: [campaignId], references: [id])
+  customer Customer @relation(fields: [customerId], references: [id])
+
+  @@id([campaignId, customerId])
+  @@index([status])
+}
+
+model UploadJob {
+  id         String         @id @default(cuid())
+  businessId String
+  fileType   UploadFileType
+  status     UploadStatus   @default(PENDING)
+  summary    Json?
+  createdAt  DateTime       @default(now())
+  updatedAt  DateTime       @updatedAt
+
+  business Business @relation(fields: [businessId], references: [id])
+
+  @@index([businessId])
+}
