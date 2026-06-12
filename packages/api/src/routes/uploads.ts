@@ -23,13 +23,18 @@ function uploadMiddleware(req: Request, res: Response, next: NextFunction) {
 
 router.use(authenticate);
 
+async function handleUpload(req: Request, res: Response, fileType: string) {
+  const businessId = req.params.businessId as string;
+  await getBusiness(req.user!.userId, businessId);
+  const result = await processUpload(businessId, req.file!.path, fileType);
+  res.status(result.errors.length > 0 ? 400 : 201).json(result);
+}
+
 router.post(
   '/:businessId/customers',
   uploadMiddleware,
   asyncHandler(async (req, res) => {
-    await getBusiness(req.user!.userId, req.params.businessId as string);
-    const result = await processUpload(req.params.businessId as string, req.file!.path, 'CUSTOMERS');
-    res.status(result.errors.length > 0 ? 400 : 201).json(result);
+    await handleUpload(req, res, 'CUSTOMERS');
   }),
 );
 
@@ -37,9 +42,7 @@ router.post(
   '/:businessId/orders',
   uploadMiddleware,
   asyncHandler(async (req, res) => {
-    await getBusiness(req.user!.userId, req.params.businessId as string);
-    const result = await processUpload(req.params.businessId as string, req.file!.path, 'ORDERS');
-    res.status(result.errors.length > 0 ? 400 : 201).json(result);
+    await handleUpload(req, res, 'ORDERS');
   }),
 );
 
@@ -47,9 +50,7 @@ router.post(
   '/:businessId/events',
   uploadMiddleware,
   asyncHandler(async (req, res) => {
-    await getBusiness(req.user!.userId, req.params.businessId as string);
-    const result = await processUpload(req.params.businessId as string, req.file!.path, 'EVENTS');
-    res.status(result.errors.length > 0 ? 400 : 201).json(result);
+    await handleUpload(req, res, 'EVENTS');
   }),
 );
 

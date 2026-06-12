@@ -5,7 +5,7 @@ import { z } from 'zod';
 export const receiptSchema = z.object({
   campaignId: z.string(),
   customerId: z.string(),
-  status: z.enum(['SENT', 'DELIVERED', 'OPENED', 'CLICKED', 'FAILED']),
+  status: z.enum(['SENT', 'DELIVERED', 'OPENED', 'READ', 'CLICKED', 'FAILED']),
 });
 
 export type ReceiptInput = z.infer<typeof receiptSchema>;

@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { authenticate } from '../middleware/auth';
 import { asyncHandler } from '../middleware/asyncHandler';
-import { create, getById, update, list, createBusinessSchema, updateBusinessSchema } from '../services/businesses';
+import { create, getById, update, list, remove, createBusinessSchema, updateBusinessSchema } from '../services/businesses';
 
 const router = Router();
 
@@ -46,6 +46,14 @@ router.put(
     }
     const business = await update(req.user!.userId, req.params.id as string, parsed.data);
     res.json(business);
+  }),
+);
+
+router.delete(
+  '/:id',
+  asyncHandler(async (req, res) => {
+    const result = await remove(req.user!.userId, req.params.id as string);
+    res.json(result);
   }),
 );
 

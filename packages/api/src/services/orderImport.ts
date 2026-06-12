@@ -75,7 +75,7 @@ export async function importOrders(businessId: string, rows: CsvRow[]): Promise<
   const productCache = new Map<string, string>();
   let productsCreated = 0;
 
-  async function getProductId(name: string, category?: string): Promise<string> {
+  async function getProductId(name: string, category: string | undefined, unitPrice: number): Promise<string> {
     const key = name.toLowerCase();
     if (productCache.has(key)) return productCache.get(key)!;
 
@@ -85,9 +85,14 @@ export async function importOrders(businessId: string, rows: CsvRow[]): Promise<
 
     if (!product) {
       product = await prisma.product.create({
-        data: { businessId, name, category: category || null, currentPrice: 0 },
+        data: { businessId, name, category: category || null, currentPrice: unitPrice },
       });
       productsCreated++;
+    } else if (product.currentPrice === 0 && unitPrice > 0) {
+      await prisma.product.update({
+        where: { id: product.id },
+        data: { currentPrice: unitPrice },
+      });
     }
 
     productCache.set(key, product.id);
@@ -107,9 +112,13 @@ export async function importOrders(businessId: string, rows: CsvRow[]): Promise<
   let imported = 0;
   for (const row of rows) {
     const orderId = (row.order_id || '').trim();
+    const amount = parseFloat(row.amount);
+    const quantity = row.quantity ? parseInt(row.quantity, 10) : 1;
+    const unitPrice = quantity > 0 ? amount / quantity : amount;
     const productId = await getProductId(
       (row.product_name || '').trim(),
       (row.product_category || '').trim() || undefined,
+      unitPrice,
     );
 
     await prisma.order.upsert({

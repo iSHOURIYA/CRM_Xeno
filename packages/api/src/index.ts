@@ -14,6 +14,11 @@ import segmentRoutes from './routes/segments';
 import campaignRoutes from './routes/campaigns';
 import receiptRoutes from './routes/receipt';
 import analyticsRoutes from './routes/analytics';
+import autoPipelineRoutes from './routes/autoPipeline';
+import campaignDetailsRoutes from './routes/campaignDetails';
+import insightPipelineRoutes from './routes/insightPipeline';
+import attributionRoutes from './routes/attribution';
+import dashboardRoutes from './routes/dashboard';
 import { errorHandler } from './middleware/errorHandler';
 
 const app = express();
@@ -35,8 +40,13 @@ app.use('/api/businesses', discoveryRoutes);
 app.use('/api/businesses', metricsRoutes);
 app.use('/api/businesses', segmentRoutes);
 app.use('/api/businesses', campaignRoutes);
-app.use('/api/receipt', receiptRoutes);
 app.use('/api/businesses', analyticsRoutes);
+app.use('/api/businesses', autoPipelineRoutes);
+app.use('/api/businesses', campaignDetailsRoutes);
+app.use('/api/businesses', insightPipelineRoutes);
+app.use('/api/businesses', attributionRoutes);
+app.use('/api/businesses', dashboardRoutes);
+app.use('/api/receipt', receiptRoutes);
 
 app.use(errorHandler);
 

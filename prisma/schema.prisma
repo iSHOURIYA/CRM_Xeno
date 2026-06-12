@@ -19,6 +19,7 @@ enum CampaignChannel {
   WHATSAPP
   EMAIL
   SMS
+  RCS
 }
 
 enum CampaignStatus {
@@ -31,8 +32,14 @@ enum RecipientStatus {
   SENT
   DELIVERED
   OPENED
+  READ
   CLICKED
   FAILED
+}
+
+enum BusinessMode {
+  SELF
+  AI
 }
 
 enum UploadStatus {
@@ -68,8 +75,9 @@ model Business {
   description String?
   problem     String?
   goal        String?
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  mode        BusinessMode @default(SELF)
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
 
   user     User     @relation(fields: [userId], references: [id])
   products Product[]
@@ -78,6 +86,7 @@ model Business {
   events BusinessEvent[]
   segments Segment[]
   campaigns Campaign[]
+  attributions AttributedOrder[]
   uploadJobs UploadJob[]
 
   @@index([userId])
@@ -116,6 +125,7 @@ model Customer {
   business         Business            @relation(fields: [businessId], references: [id])
   orders           Order[]
   campaignEntries  CampaignRecipient[]
+  attributions     AttributedOrder[]
 
   @@unique([businessId, customerId])
   @@index([businessId])
@@ -186,6 +196,7 @@ model Campaign {
   business    Business            @relation(fields: [businessId], references: [id])
   segment     Segment             @relation(fields: [segmentId], references: [id])
   recipients  CampaignRecipient[]
+  attributions AttributedOrder[]
 
   @@index([businessId])
   @@index([segmentId])
@@ -202,6 +213,24 @@ model CampaignRecipient {
 
   @@id([campaignId, customerId])
   @@index([status])
+}
+
+model AttributedOrder {
+  id          String   @id @default(cuid())
+  campaignId  String
+  customerId  String
+  orderId     String
+  businessId  String
+  revenue     Float
+  attributedAt DateTime @default(now())
+
+  campaign Campaign @relation(fields: [campaignId], references: [id])
+  customer Customer @relation(fields: [customerId], references: [id])
+  business Business @relation(fields: [businessId], references: [id])
+
+  @@unique([campaignId, orderId])
+  @@index([campaignId])
+  @@index([businessId])
 }
 
 model UploadJob {

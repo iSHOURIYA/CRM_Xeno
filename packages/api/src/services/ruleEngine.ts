@@ -8,23 +8,37 @@ export interface Rule {
 
 const fieldMapping: Record<string, string> = {
   days_since_last_purchase: 'daysSinceLastPurchase',
+  days_since_first_purchase: 'daysSinceLastPurchase',
+  days_since_purchase: 'daysSinceLastPurchase',
+  last_purchase_days: 'daysSinceLastPurchase',
   total_orders: 'totalOrders',
   orders_count: 'totalOrders',
+  order_count: 'totalOrders',
+  num_orders: 'totalOrders',
   total_spend: 'totalSpend',
   total_spent: 'totalSpend',
+  spend: 'totalSpend',
   signup_date: 'signupDate',
   last_purchase_date: 'lastPurchaseDate',
 };
 
-function mapField(field: string): string {
-  return fieldMapping[field] || field;
+const knownCustomerFields = new Set([
+  'id', 'businessId', 'customerId', 'name', 'email', 'phone', 'city',
+  'signupDate', 'preferredChannel', 'totalOrders', 'totalSpend',
+  'favoriteProductId', 'lastPurchaseDate', 'daysSinceLastPurchase',
+]);
+
+function mapField(field: string): string | null {
+  return fieldMapping[field] || (knownCustomerFields.has(field) ? field : null);
 }
 
-export function buildCustomerWhere(businessId: string, rules: Rule[]): Prisma.CustomerWhereInput {
-  const where: Prisma.CustomerWhereInput = { businessId };
+export function buildCustomerWhere(businessId: string, rules: Rule[]): Prisma.CustomerWhereInput | null {
+  const where: any = { businessId };
+  let validRules = 0;
 
   for (const rule of rules) {
-    const field = mapField(rule.field) as keyof Prisma.CustomerWhereInput;
+    const field = mapField(rule.field);
+    if (!field) continue;
 
     let prismaValue: any;
     if (rule.operator === 'gt') prismaValue = { gt: rule.value };
@@ -35,7 +49,10 @@ export function buildCustomerWhere(businessId: string, rules: Rule[]): Prisma.Cu
     else if (rule.operator === 'ne') prismaValue = { not: rule.value };
 
     (where as any)[field] = prismaValue;
+    validRules++;
   }
+
+  if (validRules === 0 && rules.length > 0) return null;
 
   return where;
 }

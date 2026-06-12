@@ -118,6 +118,7 @@ Values should be numbers for numeric fields.`;
 
 export async function computeAudienceSize(businessId: string, rules: Rule[]): Promise<number> {
   const where = buildCustomerWhere(businessId, rules);
+  if (!where) return 0;
   return prisma.customer.count({ where });
 }
 
@@ -135,3 +136,5 @@ export async function getById(businessId: string, segmentId: string) {
   }
   return segment;
 }
+
+

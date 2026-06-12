@@ -5,6 +5,7 @@ import { AppError } from '../lib/errors';
 import { validateCustomerHeaders, validateCustomerRows, importCustomers } from './customerImport';
 import { validateOrderHeaders, validateOrderRows, importOrders } from './orderImport';
 import { validateEventHeaders, validateEventRows, importEvents } from './eventImport';
+import { autoAttributeOrders } from './attribution';
 
 export interface CsvRow {
   [key: string]: string;
@@ -21,6 +22,7 @@ export interface UploadResult {
   imported: number;
   errors: ValidationError[];
   productsCreated?: number;
+  attributed?: number;
 }
 
 function parseCsv(filePath: string): Promise<{ headers: string[]; rows: CsvRow[] }> {
@@ -101,7 +103,8 @@ export async function processUpload(
       result = { fileType, imported, errors: [] };
     } else if (fileType === 'ORDERS') {
       const { imported, productsCreated } = await importOrders(businessId, rows);
-      result = { fileType, imported, errors: [], productsCreated };
+      const { attributed } = await autoAttributeOrders(businessId);
+      result = { fileType, imported, errors: [], productsCreated, attributed };
     } else {
       const { imported } = await importEvents(businessId, rows);
       result = { fileType, imported, errors: [] };

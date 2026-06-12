@@ -9,6 +9,7 @@ export const createBusinessSchema = z.object({
   description: z.string().max(2000).optional(),
   problem: z.string().max(2000).optional(),
   goal: z.string().max(2000).optional(),
+  mode: z.enum(['SELF', 'AI']).optional(),
 });
 
 export const updateBusinessSchema = createBusinessSchema.partial();
@@ -39,4 +40,22 @@ export async function update(userId: string, businessId: string, input: UpdateBu
 
 export async function list(userId: string) {
   return prisma.business.findMany({ where: { userId }, orderBy: { createdAt: 'desc' } });
+}
+
+export async function remove(userId: string, businessId: string) {
+  await getById(userId, businessId);
+
+  await prisma.$transaction([
+    prisma.campaignRecipient.deleteMany({ where: { campaign: { businessId } } }),
+    prisma.campaign.deleteMany({ where: { businessId } }),
+    prisma.segment.deleteMany({ where: { businessId } }),
+    prisma.order.deleteMany({ where: { businessId } }),
+    prisma.businessEvent.deleteMany({ where: { businessId } }),
+    prisma.product.deleteMany({ where: { businessId } }),
+    prisma.customer.deleteMany({ where: { businessId } }),
+    prisma.uploadJob.deleteMany({ where: { businessId } }),
+    prisma.business.delete({ where: { id: businessId } }),
+  ]);
+
+  return { deleted: true };
 }

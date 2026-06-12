@@ -174,7 +174,7 @@ async function generateFallbackSuggestions(businessId: string): Promise<Discover
   segments.push({
     name: 'Recent Customers',
     description: 'Customers who signed up recently and are still building habits',
-    rules: 'signup_date > 30_days_ago AND orders_count < 3',
+    rules: 'orders_count < 3',
   });
 
   campaigns.push({

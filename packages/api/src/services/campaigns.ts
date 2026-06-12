@@ -117,14 +117,30 @@ export async function launch(businessId: string, campaignId: string) {
     value: r.value,
   })));
 
+  if (!where) {
+    throw new AppError('Segment rules contain unknown fields. No customers matched.', 400);
+  }
+
+  const liveAudience = await prisma.customer.count({ where });
+
+  if (liveAudience !== campaign.segment.audienceSize) {
+    await prisma.segment.update({
+      where: { id: campaign.segment.id },
+      data: { audienceSize: liveAudience },
+    });
+  }
+
+  if (liveAudience === 0) {
+    throw new AppError(
+      `No customers match the current segment criteria. Stored audience was ${campaign.segment.audienceSize} but live count is 0. Try re-running metrics or editing the segment rules.`,
+      400,
+    );
+  }
+
   const customers = await prisma.customer.findMany({
     where,
     select: { id: true },
   });
-
-  if (customers.length === 0) {
-    throw new AppError('No customers match the segment criteria', 400);
-  }
 
   await prisma.campaignRecipient.createMany({
     data: customers.map(c => ({

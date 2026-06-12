@@ -5,6 +5,7 @@ export interface CampaignAnalytics {
   sent: number;
   delivered: number;
   opened: number;
+  read: number;
   clicked: number;
   failed: number;
 }
@@ -21,6 +22,7 @@ export async function getCampaignAnalytics(campaignId: string): Promise<Campaign
     sent: 0,
     delivered: 0,
     opened: 0,
+    read: 0,
     clicked: 0,
     failed: 0,
   };
@@ -30,6 +32,7 @@ export async function getCampaignAnalytics(campaignId: string): Promise<Campaign
       case 'SENT': result.sent = row._count.status; break;
       case 'DELIVERED': result.delivered = row._count.status; break;
       case 'OPENED': result.opened = row._count.status; break;
+      case 'READ': result.read = row._count.status; break;
       case 'CLICKED': result.clicked = row._count.status; break;
       case 'FAILED': result.failed = row._count.status; break;
     }
